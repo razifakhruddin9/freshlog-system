@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreshLog - Sistem Inventaris & FEFO</title>
   <link rel="icon" type="image/png" href="logo-icon.png">
+  <link rel="apple-touch-icon" href="logo-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#137A4B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FreshLog">
   <!-- Google Fonts: Plus Jakarta Sans (Quixotic Soft-Bento Design) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="Freshlog.css?v=20261114_v6">
+  <link rel="stylesheet" href="Freshlog.css?v=20261212_v8">
 </head>
 <body>
   <!-- login (Quixotic Soft-Bento Console) -->
@@ -31,8 +36,10 @@
           <div class="form-group">
               <label for="password">Kata Sandi</label>
               <div style="position: relative; display: flex; align-items: center;">
-                  <input type="password" id="password" placeholder="Masukkan kata sandi" required style="width: 100%; padding-right: 42px;">
-                  <button type="button" id="btn-toggle-eye" onclick="toggleLihatPassword()" style="position: absolute; right: 8px; background: none; border: none; cursor: pointer; font-size: 1.15rem; color: #64748b; padding: 4px;" title="Lihat / Sembunyikan Kata Sandi">👁️</button>
+                  <input type="password" id="password" placeholder="Masukkan kata sandi" required style="width: 100%; padding-right: 46px;">
+                  <button type="button" id="btn-toggle-eye" class="login-eye-btn" onclick="toggleLihatPassword()" title="Lihat / Sembunyikan Kata Sandi" aria-label="Lihat atau sembunyikan kata sandi">
+                    <svg class="modern-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
               </div>
           </div>
 
@@ -47,23 +54,26 @@
           </div>
 
           <button type="submit" id="btn-submit-login" class="btn-login">Masuk ke Sistem</button>
-          <div id="errorBox" class="error-box">Akses ditolak! Periksa kembali data login Anda.</div>
+          <div id="errorBox" class="error-box" role="alert" aria-live="polite">Akses ditolak! Periksa kembali data login Anda.</div>
       </form>
 
       <!-- KOTAK AKUN DEMONSTRASI UNTUK JURI & PENGUJIAN -->
-      <div style="margin-top: 18px; padding: 12px 14px; background: rgba(241, 245, 249, 0.85); border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.82rem; text-align: left;">
-        <div style="font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
-          <span>🔑 Akun Demonstrasi Pengujian:</span>
-          <span style="font-size: 0.72rem; color: #64748b; font-weight: 400;">Pilih untuk isi otomatis</span>
+      <div class="login-demo-box">
+        <div class="login-demo-header">
+          <span style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg class="modern-icon" aria-hidden="true" style="width: 15px; height: 15px; color: var(--emerald-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+            <span>Akun Demonstrasi Pengujian</span>
+          </span>
+          <span class="login-demo-hint">Isi otomatis</span>
         </div>
-        <div style="display: flex; gap: 8px; flex-direction: column;">
-          <button type="button" onclick="isiAkunDemo('admin')" style="background: #ffffff; border: 1px solid #cbd5e1; padding: 7px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
-            <span><strong>👑 Admin:</strong> <code>admin</code> / <code>123</code></span>
-            <span style="font-size: 0.74rem; color: #10b981; font-weight: 600;">Gunakan Akun ↵</span>
+        <div class="login-demo-list">
+          <button type="button" class="login-demo-btn" onclick="isiAkunDemo('admin')">
+            <span><strong>Admin:</strong> <code>admin</code> / <code>123</code></span>
+            <span class="login-demo-cta">Gunakan Akun ↵</span>
           </button>
-          <button type="button" onclick="isiAkunDemo('staff')" style="background: #ffffff; border: 1px solid #cbd5e1; padding: 7px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
-            <span><strong>👤 Staf:</strong> <code>staf1</code> / <code>123</code></span>
-            <span style="font-size: 0.74rem; color: #10b981; font-weight: 600;">Gunakan Akun ↵</span>
+          <button type="button" class="login-demo-btn" onclick="isiAkunDemo('staff')">
+            <span><strong>Staf:</strong> <code>staf1</code> / <code>123</code></span>
+            <span class="login-demo-cta">Gunakan Akun ↵</span>
           </button>
         </div>
       </div>
@@ -74,7 +84,10 @@
 <div id="main-content" hidden>
 
 <!-- TOMBOL HAMBURGER UNTUK TAMPILAN HP -->
-<button class="menu-toggle" id="menu-toggle">☰ Menu</button>
+<button type="button" class="menu-toggle" id="menu-toggle" aria-label="Buka atau tutup menu navigasi" aria-controls="sidebar" aria-expanded="false">
+  <svg class="modern-icon" aria-hidden="true" style="width: 17px; height: 17px; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  <span>Menu</span>
+</button>
 
   <!-- SIDEBAR NAVIGASI (Quixotic Floating Pill Rail) -->
   <aside class="sidebar" id="sidebar">
@@ -102,7 +115,7 @@
       </div>
     </div>
 
-    <nav class="nav-menu">
+    <nav class="nav-menu" aria-label="Navigasi utama FreshLog">
       <ul>
         <li><a data-target="dashboard" class="active" role="button" tabindex="0"><span class="nav-icon"><svg class="modern-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="nav-label">Dashboard &amp; Dampak</span></a></li>
         <li><a data-target="produk" role="button" tabindex="0"><span class="nav-icon"><svg class="modern-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span><span class="nav-label">Stok &amp; Batch</span></a></li>
@@ -126,6 +139,13 @@
         <p class="greeting-sub">Sistem Manajemen Inventaris &amp; Pemantauan Kedaluwarsa Real-Time</p>
       </div>
       <div class="top-bar-right">
+        <button type="button" id="btn-install-pwa" class="top-pill-item pwa-install-pill" onclick="installAplikasiFreshLog()" style="display: none; cursor: pointer; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; background: #137A4B; color: #FFFFFF; border: none;" title="Install FreshLog ke perangkat Anda (PWA)">
+          <span>📲 Install App</span>
+        </button>
+        <div class="top-pill-item network-pill" id="pwa-network-pill" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0;" onclick="flushOfflineQueue(true)" title="Status koneksi & antrean sinkronisasi offline (Klik untuk sinkronkan)">
+          <span id="pwa-network-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+          <span id="pwa-network-text">Online • Tersinkron</span>
+        </div>
         <div class="top-pill-item cloud-pill" id="top-supabase-badge" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; background: #dcfce7; color: #166534;" onclick="bukaTabCloudSyncLangsung(event)" title="Status Sinkronisasi Cloud Supabase (Klik untuk kelola)">
           <span id="top-supabase-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
           <span id="top-supabase-text">☁️ Supabase Cloud: Aktif</span>
@@ -150,7 +170,9 @@
     <span class="alert-text" id="top-alert-text">
       <strong>Peringatan Kedaluwarsa: </strong> Memuat status risiko inventaris...
     </span>
-    <button class="btn-close-alert" onclick="this.parentElement.parentElement.style.display='none'">✕</button>
+    <button type="button" class="btn-close-alert" aria-label="Tutup banner peringatan" onclick="this.parentElement.parentElement.style.display='none'">
+      <svg class="modern-icon" aria-hidden="true" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 </div>
 
@@ -166,8 +188,8 @@
       <!-- WIDGET STATUS SINKRONISASI SUPABASE CLOUD -->
       <div id="dash-cloud-sync-widget" class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(240, 253, 244, 0.95), rgba(255, 255, 255, 0.98)); border: 1px solid #bbf7d0; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08); padding: 18px 24px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-          <div style="width: 44px; height: 44px; border-radius: 12px; background: #dcfce7; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
-            ☁️
+          <div class="bento-icon-badge is-emerald" style="width: 44px; height: 44px;">
+            <svg class="modern-icon" aria-hidden="true" style="width: 22px; height: 22px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -195,7 +217,9 @@
         <div class="card bento-stat-card">
           <div class="bento-card-top">
             <span class="bento-card-sub">Total Sisa Stok</span>
-            <div class="bento-icon-badge">↗</div>
+            <div class="bento-icon-badge is-emerald" aria-hidden="true">
+              <svg class="modern-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </div>
           </div>
           <h3>Total Stok Unit</h3>
           <p class="metric-number" id="dash-total-stok">0 Unit</p>
@@ -208,7 +232,9 @@
         <div class="card bento-stat-card card-warning">
           <div class="bento-card-top">
             <span class="bento-card-sub">Stok Hampir Habis</span>
-            <div class="bento-icon-badge">⚠️</div>
+            <div class="bento-icon-badge is-amber" aria-hidden="true">
+              <svg class="modern-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
           </div>
           <h3>Stok Menipis</h3>
           <p class="metric-number" id="dash-stok-menipis">0 Produk</p>
@@ -221,7 +247,9 @@
         <div class="card bento-stat-card card-critical">
           <div class="bento-card-top">
             <span class="bento-card-sub">Kedaluwarsa dalam 3 Bulan</span>
-            <div class="bento-icon-badge">🚨</div>
+            <div class="bento-icon-badge is-rose" aria-hidden="true">
+              <svg class="modern-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
           </div>
           <h3>Batch Segera Kedaluwarsa</h3>
           <p class="metric-number" id="dash-batch-merah">0 Batch</p>
@@ -240,7 +268,9 @@
               <span class="bento-card-sub">Pemantauan Kedaluwarsa</span>
               <h2>Daftar Produk Mendekati Kedaluwarsa</h2>
             </div>
-            <div class="bento-icon-badge">⏱️</div>
+            <div class="bento-icon-badge is-amber" aria-hidden="true">
+              <svg class="modern-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
           </div>
           <ul class="expire-list" id="dash-expire-list">
             <li><em>Memuat data kedaluwarsa...</em></li>
@@ -762,17 +792,36 @@
               <input type="text" id="input-produk-pembelian" placeholder="Ketik nama produk..." autocomplete="off" oninput="isiOtomatisHargaBeliProduk()" required>
             </div>
 
-            <!-- Baris 4: Jumlah Qty & Harga Beli Satuan -->
-            <div class="settings-form-row" style="margin-bottom: 14px;">
+            <!-- Baris 4: Jumlah Qty, Satuan Kemasan & Harga Beli -->
+            <div class="settings-form-row" style="margin-bottom: 10px;">
               <div>
-                <label for="input-qty-pembelian">Jumlah Qty Masuk (Pcs) <span style="color: #dc2626;">*</span></label>
-                <input type="number" id="input-qty-pembelian" min="1" value="10" oninput="hitungPratinjauSubtotalBeli()">
+                <label for="input-satuan-beli-pembelian">Satuan Kemasan Beli</label>
+                <select id="input-satuan-beli-pembelian" onchange="ubahPresetSatuanBeli()">
+                  <option value="pcs" selected>Satuan Dasar (Pcs / Unit)</option>
+                  <option value="pack">Pack (Default 6 Pcs)</option>
+                  <option value="lusin">Lusin (12 Pcs)</option>
+                  <option value="karton">Karton / Dus (Default 24 Pcs)</option>
+                  <option value="kg_gram">Kilogram → Gram (1000 Gr)</option>
+                </select>
               </div>
               <div>
-                <label for="input-harga-beli-pembelian">Harga Beli Satuan (Rp) <span style="color: #dc2626;">*</span></label>
-                <input type="number" id="input-harga-beli-pembelian" min="0" placeholder="Contoh: 15000" oninput="hitungPratinjauSubtotalBeli()">
+                <label for="input-konversi-isi-pembelian">Isi per Kemasan (Konversi)</label>
+                <input type="number" id="input-konversi-isi-pembelian" min="1" value="1" oninput="hitungKonversiSatuanBeli()">
               </div>
             </div>
+
+            <div class="settings-form-row" style="margin-bottom: 10px;">
+              <div>
+                <label for="input-qty-pembelian">Jumlah Qty Beli <span style="color: #dc2626;">*</span></label>
+                <input type="number" id="input-qty-pembelian" min="1" value="10" oninput="hitungPratinjauSubtotalBeli(); if(typeof hitungKonversiSatuanBeli==='function') hitungKonversiSatuanBeli();">
+              </div>
+              <div>
+                <label for="input-harga-beli-pembelian">Harga Beli per Kemasan (Rp) <span style="color: #dc2626;">*</span></label>
+                <input type="number" id="input-harga-beli-pembelian" min="0" placeholder="Contoh: 15000" oninput="hitungPratinjauSubtotalBeli(); if(typeof hitungKonversiSatuanBeli==='function') hitungKonversiSatuanBeli();">
+              </div>
+            </div>
+
+            <div id="info-konversi-satuan-beli" style="display: none; margin-bottom: 14px; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; border-radius: 10px; padding: 9px 12px; font-size: 0.82rem;"></div>
 
             <!-- Baris 5: Tanggal Expired & Kode Batch -->
             <div class="settings-form-row" style="margin-bottom: 14px;">
@@ -1443,8 +1492,9 @@
             <h2 id="judul-tabel-laporan">📋 Data Rekapitulasi Harian</h2>
             <p id="sub-tabel-laporan" style="color: var(--ink-secondary); font-size: 0.85rem; margin-top: 2px;">Rincian transaksi pergerakan barang per hari</p>
           </div>
-          <div style="display: flex; gap: 10px; align-items: center;">
-            <button type="button" class="btn btn-success btn-sm" onclick="unduhLaporanExcel()">📥 Unduh Excel (CSV)</button>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-success btn-sm" onclick="unduhLaporanWorkbookExcel()">📊 Excel Multi-Sheet (.xls)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="unduhLaporanExcel()">📥 Unduh CSV</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="unduhLaporanPDF()">🖨️ Cetak / Unduh PDF</button>
           </div>
         </div>
@@ -1471,8 +1521,45 @@
           <label><input type="checkbox" checked> Peringatan Batch Kedaluwarsa (Hitam/Merah)</label>
           <label><input type="checkbox" checked> Peringatan Stok Menipis</label>
         </div>
-        <button type="submit" class="btn btn-primary">Simpan Pengaturan Bot</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px;">
+          <button type="submit" class="btn btn-primary">Kirim Tes Notifikasi</button>
+          <button type="button" class="btn btn-secondary" onclick="kirimRingkasanFefoSekarang()">📋 Kirim Ringkasan H-7/H-3/H-0 Sekarang</button>
+        </div>
       </form>
+
+      <!-- PENJADWALAN ALERT OTOMATIS HARIAN (WIB) -->
+      <div class="card" style="margin-top: 18px;">
+        <h2 style="margin-top: 0;">⏰ Jadwal Alert FEFO Otomatis Harian (WIB)</h2>
+        <p style="font-size: 0.86rem; color: var(--ink-secondary); margin-bottom: 14px;">
+          Server FastAPI akan otomatis memeriksa stok setiap pagi (WIB) dan mengirim ringkasan batch <strong>H-7 (Diskon)</strong>, <strong>H-3 (Donasi)</strong>, dan <strong>H-0 (Kedaluwarsa)</strong> ke Telegram pemilik toko.
+        </p>
+        <div id="bot-scheduler-status" style="background: #F8FAF9; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; margin-bottom: 14px; color: #334155;">
+          Memuat status penjadwal otomatis...
+        </div>
+        <div class="settings-form-row" style="margin-bottom: 14px;">
+          <div>
+            <label for="bot-auto-hour-wib">Jam Pengiriman Harian (WIB)</label>
+            <select id="bot-auto-hour-wib">
+              <option value="6">06:00 WIB</option>
+              <option value="7" selected>07:00 WIB (Rekomendasi Pagi)</option>
+              <option value="8">08:00 WIB</option>
+              <option value="9">09:00 WIB</option>
+              <option value="12">12:00 WIB</option>
+              <option value="17">17:00 WIB</option>
+              <option value="20">20:00 WIB</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: flex-end; padding-bottom: 6px;">
+            <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+              <input type="checkbox" id="bot-auto-enabled" checked>
+              <span>Aktifkan Pengiriman Otomatis Harian</span>
+            </label>
+          </div>
+        </div>
+        <button type="button" class="btn btn-success" onclick="simpanJadwalNotifikasiOtomatis()">💾 Simpan Jadwal Otomatis</button>
+
+        <div id="bot-digest-preview" style="display: none; margin-top: 16px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 14px;"></div>
+      </div>
     </section>
 
     <!-- SECTION 9: PENGATURAN SISTEM & AKUN -->
@@ -1799,11 +1886,11 @@
 </div>
 
   <!-- POP-UP MODAL 1: FORM PRODUK MASTER -->
-  <div class="modal" id="modal-produk">
+  <div class="modal" id="modal-produk" role="dialog" aria-modal="true" aria-labelledby="modal-produk-title">
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="modal-produk-title">Tambah Produk Master Baru</h2>
-        <button class="close-modal" onclick="closeModal('modal-produk')">✕</button>
+        <button type="button" class="close-modal" aria-label="Tutup modal produk" onclick="closeModal('modal-produk')">✕</button>
       </div>
       <form id="form-produk">
         <input type="hidden" id="prod-sku-lama" value="">
@@ -1858,17 +1945,17 @@
   </div>
 
   <!-- POP-UP MODAL 2: FORM BATCH BARU -->
-  <div class="modal" id="modal-batch">
+  <div class="modal" id="modal-batch" role="dialog" aria-modal="true" aria-labelledby="modal-batch-title">
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="modal-batch-title">Tambah Batch Baru (Stok Masuk)</h2>
-        <button class="close-modal" onclick="closeModal('modal-batch')">✕</button>
+        <button type="button" class="close-modal" aria-label="Tutup modal batch" onclick="closeModal('modal-batch')">✕</button>
       </div>
       <form id="form-batch">
         <input type="hidden" id="batch-kode-lama" value="">
-        <label>Pilih Produk Master</label>
+        <label for="batch-kategori">Kategori Produk</label>
         <select id="batch-kategori" onchange="filterProdukByKategori()" required>
-          <option value="">pilih Kategori</option>
+          <option value="">-- Pilih Kategori --</option>
           <option value="Makanan Fresh">🥬 Makanan Segar & Sayuran</option>
           <option value="Minuman & Dairy">🥛 Minuman & Olahan Susu</option>
           <option value="Frozen Food">❄️ Makanan Beku (Frozen Food)</option>
@@ -1890,9 +1977,9 @@
           <option value="Otomotif">🏍️ Perlengkapan Otomotif</option>
         </select>
         <!-- 2. DROPDOWN PRODUK (Otomatis muncul setelah kategori di atas dipilih) -->
-      <label>Pilih jenis</label>
+      <label for="select-produk-master">Pilih Produk</label>
       <select id="select-produk-master" required disabled>
-        <option value="" disabled selected>-- Pilih jenis Dulu --</option>
+        <option value="" disabled selected>-- Pilih Kategori Dahulu --</option>
       </select>
 
       <label>Kode Batch Manual</label>
@@ -1919,34 +2006,38 @@
 </div>
 
 <!-- MODAL DETAIL TRANSAKSI PENJUALAN & ALOKASI BATCH FEFO -->
-<div id="modal-detail-penjualan" class="modal">
+<div id="modal-detail-penjualan" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-penjualan-faktur">
   <div class="modal-content" style="max-width: 620px;">
     <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hairline); padding-bottom: 12px; margin-bottom: 16px;">
       <div>
         <h2 id="modal-penjualan-faktur" style="margin: 0; font-size: 1.25rem; color: var(--ink-charcoal);">Detail Transaksi Penjualan</h2>
         <span id="modal-penjualan-waktu" style="font-size: 0.82rem; color: var(--ink-secondary);">-</span>
       </div>
-      <span class="close" onclick="closeModal('modal-detail-penjualan')">&times;</span>
+      <button type="button" class="close-modal" aria-label="Tutup detail penjualan" onclick="closeModal('modal-detail-penjualan')">✕</button>
     </div>
     <div id="modal-detail-penjualan-body">
       <!-- Diisi oleh tampilkanDetailPenjualan() -->
     </div>
-    <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-hairline); padding-top: 14px; margin-top: 16px;">
+    <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border-hairline); padding-top: 14px; margin-top: 16px;">
       <button type="button" class="btn btn-secondary" onclick="closeModal('modal-detail-penjualan')">Tutup</button>
-      <button type="button" class="btn btn-primary" onclick="cetakStrukModal()">Cetak Struk Transaksi</button>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cetakStrukThermal(null, 58)">🖨️ Thermal 58mm</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cetakStrukThermal(null, 80)">🖨️ Thermal 80mm</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="cetakStrukModal()">Cetak Faktur A4</button>
+      </div>
     </div>
   </div>
 </div>
 
 <!-- MODAL DETAIL TRANSAKSI PEMBELIAN (BARANG MASUK) -->
-<div id="modal-detail-pembelian" class="modal">
+<div id="modal-detail-pembelian" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-pembelian-faktur">
   <div class="modal-content" style="max-width: 640px;">
     <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hairline); padding-bottom: 12px; margin-bottom: 16px;">
       <div>
         <h2 id="modal-pembelian-faktur" style="margin: 0; font-size: 1.25rem; color: var(--ink-charcoal);">Detail Transaksi Pembelian</h2>
         <span id="modal-pembelian-waktu" style="font-size: 0.82rem; color: var(--ink-secondary);">-</span>
       </div>
-      <span class="close" onclick="closeModal('modal-detail-pembelian')">&times;</span>
+      <button type="button" class="close-modal" aria-label="Tutup detail pembelian" onclick="closeModal('modal-detail-pembelian')">✕</button>
     </div>
     <div id="modal-detail-pembelian-body">
       <!-- Diisi oleh tampilkanDetailPembelian() -->
@@ -1959,14 +2050,14 @@
 </div>
 
 <!-- MODAL SCANNER BARCODE / QR CODE VIA KAMERA (HTML5-QRCODE) -->
-<div id="modal-scanner-kamera" class="modal">
+<div id="modal-scanner-kamera" class="modal" role="dialog" aria-modal="true" aria-label="Scan Barcode atau QR Code">
   <div class="modal-content" style="max-width: 520px;">
     <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hairline); padding-bottom: 12px; margin-bottom: 14px;">
       <div>
         <h2 style="margin: 0; font-size: 1.2rem; color: var(--ink-charcoal);">Scan Barcode / QR Code</h2>
         <span id="scanner-subtitle-mode" style="font-size: 0.82rem; color: var(--ink-secondary);">Arahkan kamera ke Barcode / QR Code produk</span>
       </div>
-      <button type="button" class="close-modal" onclick="tutupScannerKamera()">✕</button>
+      <button type="button" class="close-modal" aria-label="Tutup scanner kamera" onclick="tutupScannerKamera()">✕</button>
     </div>
 
     <div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -2017,9 +2108,9 @@
 </div>
 
 <!-- MODAL KONFIRMASI AKSI AKHIR BATCH (ANALITIK AI) -->
-<div id="modal-konfirmasi-aksi-batch" class="modal">
+<div id="modal-konfirmasi-aksi-batch" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-konfirmasi-title">
   <div class="modal-content" style="max-width: 460px; text-align: center; padding: 24px;">
-    <div style="width: 56px; height: 56px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 16px auto;" id="modal-konfirmasi-icon">
+    <div style="width: 56px; height: 56px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 16px auto;" id="modal-konfirmasi-icon" aria-hidden="true">
       ⚡
     </div>
     <h2 id="modal-konfirmasi-title" style="font-size: 1.25rem; margin-bottom: 10px; color: var(--ink-charcoal);">Konfirmasi Aksi Akhir</h2>
@@ -2034,11 +2125,19 @@
 </div>
 
 <!-- TOAST CONTAINER -->
-<div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none;"></div>
+<div id="toast-container" role="status" aria-live="polite" aria-atomic="true" style="position: fixed; bottom: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
-  <script src="Freshlog.js?v=20261114_v6"></script>
+  <!-- Modul Arsitektur Frontend Terpisah (v2.0) -->
+  <script src="js/auth-client.js?v=20261212_v8"></script>
+  <script src="js/offline-queue.js?v=20261212_v8"></script>
+  <script src="js/ocr-upgrade.js?v=20261212_v8"></script>
+  <script src="js/pos-upgrades.js?v=20261212_v8"></script>
+  <script src="js/telegram-scheduler-ui.js?v=20261212_v8"></script>
+  <script src="js/pwa-init.js?v=20261212_v8"></script>
+  <script src="js/ux-polish.js?v=20261212_v8"></script>
+  <script src="Freshlog.js?v=20261212_v8"></script>
 </body>
 </html>

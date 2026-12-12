@@ -648,20 +648,35 @@ document.addEventListener("DOMContentLoaded", function () {
             if (typeof simpanDampakPanganRecord === "function") {
               simpanDampakPanganRecord(recordKasir);
             }
+            if (typeof syncDampakPanganKeSupabase === "function") {
+              syncDampakPanganKeSupabase(recordKasir);
+            }
+            const payloadKasirBackend = {
+              batch_id: b.code,
+              produk: item.nama,
+              qty_kg: dipotong,
+              nilai_rupiah: nilaiJual,
+              sisa_stok: b.stock,
+              user_id: userAktifNama
+            };
             try {
+              const kasirHeaders = typeof getAuthHeaders === "function"
+                ? getAuthHeaders({ "Content-Type": "application/json" })
+                : { "Content-Type": "application/json" };
               fetch(`${FRESHLOG_API_BASE}/dampak-pangan/penjualan-normal`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  batch_id: b.code,
-                  produk: item.nama,
-                  qty_kg: dipotong,
-                  nilai_rupiah: nilaiJual,
-                  sisa_stok: b.stock,
-                  user_id: userAktifNama
-                })
-              }).catch(() => {});
-            } catch (eKasirSync) {}
+                headers: kasirHeaders,
+                body: JSON.stringify(payloadKasirBackend)
+              }).catch(() => {
+                if (typeof enqueueOfflineTask === "function") {
+                  enqueueOfflineTask("dampak_penjualan", payloadKasirBackend);
+                }
+              });
+            } catch (eKasirSync) {
+              if (typeof enqueueOfflineTask === "function") {
+                enqueueOfflineTask("dampak_penjualan", payloadKasirBackend);
+              }
+            }
 
             // Sinkronkan sisa stok batch yang terpotong ke Supabase
             if (typeof syncBatchKeSupabase === "function") {
@@ -846,6 +861,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!record) {
       alert("Data transaksi tidak ditemukan!");
       return;
+    }
+    if (typeof setLastOpenedFakturId === "function") {
+      setLastOpenedFakturId(record.id);
     }
 
     const titleEl = document.getElementById("modal-penjualan-faktur");
@@ -2102,8 +2120,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const tglSampai = document.getElementById("input-tgl-sampai-toko")?.value;
     const inputProdEl = document.getElementById("input-produk-pembelian") || document.getElementById("pilih-produk-pembelian");
     const namaProduk = inputProdEl?.value.trim();
-    const qty = parseInt(document.getElementById("input-qty-pembelian")?.value) || 0;
-    const hargaBeli = parseFloat(document.getElementById("input-harga-beli-pembelian")?.value) || 0;
+    let qty = parseInt(document.getElementById("input-qty-pembelian")?.value) || 0;
+    let hargaBeli = parseFloat(document.getElementById("input-harga-beli-pembelian")?.value) || 0;
+    if (typeof getHasilKonversiPembelian === "function") {
+      const konv = getHasilKonversiPembelian();
+      if (konv.isiPerSatuan > 1 && konv.totalUnitDasar > 0) {
+        qty = konv.totalUnitDasar;
+        hargaBeli = konv.hargaPerUnitDasar;
+      }
+    }
     const expiryDate = document.getElementById("input-exp-pembelian")?.value;
     let kodeBatch = document.getElementById("input-kode-batch-pembelian")?.value.trim();
 
@@ -2160,6 +2185,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (inputHarga) inputHarga.value = "";
     const inputKode = document.getElementById("input-kode-batch-pembelian");
     if (inputKode) inputKode.value = generateKodeBatchOtomatis();
+    const selSatuan = document.getElementById("input-satuan-beli-pembelian");
+    if (selSatuan) selSatuan.value = "pcs";
+    const isiKonv = document.getElementById("input-konversi-isi-pembelian");
+    if (isiKonv) isiKonv.value = "1";
+    if (typeof hitungKonversiSatuanBeli === "function") hitungKonversiSatuanBeli();
     hitungPratinjauSubtotalBeli();
   }
 
@@ -3260,46 +3290,29 @@ function periksaStatusLockout(username) {
   const userKey = (username || tracker.__last_user__ || 'default').toLowerCase();
   const now = Date.now();
 
+  // Lockout khusus per-username (tanpa __global__ agar 1 akun tidak memblokir pengguna lain)
   const infoUser = tracker[userKey] || {};
-  const infoGlobal = tracker.__global__ || {};
-
   const lockUser = infoUser.lockoutUntil || 0;
-  const lockGlobal = infoGlobal.lockoutUntil || 0;
-  const activeLockoutUntil = Math.max(lockUser, lockGlobal);
-
   const attemptsUser = infoUser.attempts || 0;
-  const attemptsGlobal = infoGlobal.attempts || 0;
-  const effectiveAttempts = Math.max(attemptsUser, attemptsGlobal);
 
-  if (activeLockoutUntil > now) {
-    const sisaDetik = Math.ceil((activeLockoutUntil - now) / 1000);
+  if (lockUser > now) {
+    const sisaDetik = Math.ceil((lockUser - now) / 1000);
     return {
       terkunci: true,
       sisaDetik: sisaDetik,
-      attempts: effectiveAttempts || MAX_FAILED_LOGIN_ATTEMPTS
+      attempts: attemptsUser || MAX_FAILED_LOGIN_ATTEMPTS
     };
   } else {
-    // Masa 15 menit sudah berakhir, reset otomatis
-    let updated = false;
     if (lockUser > 0 && lockUser <= now) {
       delete infoUser.lockoutUntil;
       infoUser.attempts = 0;
       tracker[userKey] = infoUser;
-      updated = true;
-    }
-    if (lockGlobal > 0 && lockGlobal <= now) {
-      delete infoGlobal.lockoutUntil;
-      infoGlobal.attempts = 0;
-      tracker.__global__ = infoGlobal;
-      updated = true;
-    }
-    if (updated) {
       simpanTrackerBruteForce(tracker);
     }
     return {
       terkunci: false,
       sisaDetik: 0,
-      attempts: Math.max(infoUser.attempts || 0, infoGlobal.attempts || 0)
+      attempts: infoUser.attempts || 0
     };
   }
 }
@@ -3408,31 +3421,17 @@ function catatGagalLogin(username) {
   if (!tracker[userKey]) {
     tracker[userKey] = { attempts: 0, lastAttempt: now };
   }
-  if (!tracker.__global__) {
-    tracker.__global__ = { attempts: 0, lastAttempt: now };
-  }
-
-  // Jika percobaan gagal sebelumnya sudah lewat 15 menit, reset hitungan
   if (tracker[userKey].lastAttempt && (now - tracker[userKey].lastAttempt > LOCKOUT_DURATION_MS)) {
     tracker[userKey].attempts = 0;
-  }
-  if (tracker.__global__.lastAttempt && (now - tracker.__global__.lastAttempt > LOCKOUT_DURATION_MS)) {
-    tracker.__global__.attempts = 0;
   }
 
   tracker[userKey].attempts = (tracker[userKey].attempts || 0) + 1;
   tracker[userKey].lastAttempt = now;
-
-  tracker.__global__.attempts = (tracker.__global__.attempts || 0) + 1;
-  tracker.__global__.lastAttempt = now;
-
-  // Akumulasikan percobaan: baik per akun maupun per sesi perangkat tidak akan me-reset
-  const effectiveAttempts = Math.max(tracker[userKey].attempts, tracker.__global__.attempts);
+  const effectiveAttempts = tracker[userKey].attempts;
 
   if (effectiveAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
     const lockUntil = now + LOCKOUT_DURATION_MS;
     tracker[userKey].lockoutUntil = lockUntil;
-    tracker.__global__.lockoutUntil = lockUntil;
     simpanTrackerBruteForce(tracker);
     mulaiHitungMundurLockout(userKey, Math.ceil(LOCKOUT_DURATION_MS / 1000));
     return {
@@ -3528,6 +3527,9 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
       if (response.ok) {
         authBerhasil = true;
         dataPengguna = resData.user;
+        if (resData.access_token && typeof setFreshlogToken === "function") {
+          setFreshlogToken(resData.access_token);
+        }
       } else if (response.status === 401 || response.status === 403 || response.status === 400) {
         const resGagal = catatGagalLogin(inputUser);
         if (resGagal.terkunci) {
@@ -5630,10 +5632,14 @@ if (typeof window !== "undefined") {
   window.bukaTabCloudSyncLangsung = bukaTabCloudSyncLangsung;
 }
 
-// 1. Sinkronisasi Batch (Stok & Expired)
-async function syncBatchKeSupabase(batchItem) {
+// 1. Sinkronisasi Batch (Stok, Expired, & Status Final)
+async function syncBatchKeSupabase(batchItem, skipQueue = false) {
   const { url, isConfigured } = getSupabaseConfig();
   if (!isConfigured || !batchItem || !batchItem.code) return;
+  if (!navigator.onLine && !skipQueue && typeof enqueueOfflineTask === "function") {
+    enqueueOfflineTask("supabase_batch", batchItem);
+    return;
+  }
   try {
     const payload = {
       batch_id: String(batchItem.code),
@@ -5641,6 +5647,8 @@ async function syncBatchKeSupabase(batchItem) {
       sisa_stok: Number(batchItem.stock) || 0,
       tanggal_kedaluwarsa: batchItem.expiry_date,
       kategori: batchItem.category || "Makanan Fresh",
+      status: String(batchItem.status || "AKTIF").toUpperCase(),
+      is_final: Boolean(batchItem.is_final || ["TERJUAL", "DONASI", "BUSUK"].includes(String(batchItem.status || "").toUpperCase())),
       updated_at: new Date().toISOString()
     };
     const res = await fetch(`${url}/rest/v1/batch`, {
@@ -5649,7 +5657,7 @@ async function syncBatchKeSupabase(batchItem) {
       body: JSON.stringify(payload)
     });
     
-    // Jika gagal (misal kolom kategori / updated_at belum ada di skema Supabase pengguna), coba simpan kolom inti
+    // Jika gagal (misal kolom status/is_final/kategori belum dimigrasi di Supabase lama), coba simpan kolom inti
     if (!res.ok) {
       const payloadInti = {
         batch_id: String(batchItem.code),
@@ -5673,7 +5681,38 @@ async function syncBatchKeSupabase(batchItem) {
     }
   } catch (e) {
     console.warn("Sinkronisasi batch ke Supabase dilewati:", e);
+    if (!skipQueue && typeof enqueueOfflineTask === "function") {
+      enqueueOfflineTask("supabase_batch", batchItem);
+    }
   }
+}
+
+// 1b. Sinkronisasi Record Dampak Pangan (Single Source of Truth Cloud)
+async function syncDampakPanganKeSupabase(recordDampak, skipQueue = false) {
+  const { url, isConfigured } = getSupabaseConfig();
+  if (!isConfigured || !recordDampak || !recordDampak.id) return;
+  if (!navigator.onLine && !skipQueue && typeof enqueueOfflineTask === "function") {
+    enqueueOfflineTask("supabase_dampak", recordDampak);
+    return;
+  }
+  try {
+    const res = await fetch(`${url}/rest/v1/dampak_pangan`, {
+      method: "POST",
+      headers: getSupabaseHeaders(true),
+      body: JSON.stringify(recordDampak)
+    });
+    if (!res.ok) {
+      console.warn("Sync dampak_pangan ke Supabase gagal (pastikan skrip SQL v2.0 sudah dijalankan):", res.status);
+    }
+  } catch (e) {
+    console.warn("Sinkronisasi dampak_pangan ke Supabase dilewati:", e);
+    if (!skipQueue && typeof enqueueOfflineTask === "function") {
+      enqueueOfflineTask("supabase_dampak", recordDampak);
+    }
+  }
+}
+if (typeof window !== "undefined") {
+  window.syncDampakPanganKeSupabase = syncDampakPanganKeSupabase;
 }
 
 async function hapusBatchDariSupabase(kodeBatch) {
@@ -5797,30 +5836,10 @@ async function hapusPenjualanDariSupabase(invId) {
   }
 }
 
-// 5. Sinkronisasi Pengguna (Admin & Staf)
+// 5. Sinkronisasi Pengguna (Tanpa mengirim password plaintext dari browser demi keamanan)
 async function syncPenggunaKeSupabase(username, userData) {
-  const { url, isConfigured } = getSupabaseConfig();
-  if (!isConfigured || !username || !userData) return;
-  try {
-    const payload = {
-      username: String(username).toLowerCase(),
-      nama: userData.nama || username,
-      role: userData.role || "staff",
-      label_role: userData.labelRole || (userData.role === "admin" ? "Admin" : "Staf"),
-      shift: userData.shift || "-",
-      telepon: userData.telepon || "",
-      email: userData.email || "",
-      password: userData.password || "123",
-      updated_at: new Date().toISOString()
-    };
-    await fetch(`${url}/rest/v1/users`, {
-      method: "POST",
-      headers: getSupabaseHeaders(true),
-      body: JSON.stringify(payload)
-    });
-  } catch (e) {
-    console.warn("Sinkronisasi pengguna ke Supabase dilewati:", e);
-  }
+  // Keamanan v2.0: Tabel public.users dikunci untuk service_role di backend agar kredensial tidak terekspos via anon key
+  console.info(`[Supabase Security] Pengelolaan akun '${username}' dikelola aman melalui Backend FastAPI (RLS terkunci).`);
 }
 
 async function hapusPenggunaDariSupabase(username) {
@@ -5836,17 +5855,21 @@ async function hapusPenggunaDariSupabase(username) {
   }
 }
 
-// 6. Pengaturan UI & Aksi Massal
-const SKRIP_SQL_SUPABASE_TEKS = `-- Skrip Skema Supabase PostgreSQL untuk FreshLog
+// 6. Pengaturan UI & Aksi Massal (Selaras dengan supabase_schema.sql v2.0)
+const SKRIP_SQL_SUPABASE_TEKS = `-- Skrip Skema Supabase PostgreSQL untuk FreshLog v2.0
 CREATE TABLE IF NOT EXISTS public.batch (
     batch_id TEXT PRIMARY KEY,
     produk TEXT NOT NULL,
     sisa_stok NUMERIC NOT NULL DEFAULT 0,
     tanggal_kedaluwarsa DATE NOT NULL,
     kategori TEXT DEFAULT 'Makanan Fresh',
+    status TEXT NOT NULL DEFAULT 'AKTIF',
+    is_final BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.batch ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF';
+ALTER TABLE public.batch ADD COLUMN IF NOT EXISTS is_final BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS public.products (
     sku TEXT PRIMARY KEY,
@@ -5854,6 +5877,9 @@ CREATE TABLE IF NOT EXISTS public.products (
     category TEXT DEFAULT 'Makanan Fresh',
     buy_price NUMERIC DEFAULT 0,
     price NUMERIC DEFAULT 0,
+    satuan_beli TEXT DEFAULT 'Pcs',
+    satuan_jual TEXT DEFAULT 'Pcs',
+    konversi_satuan NUMERIC DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -5878,6 +5904,20 @@ CREATE TABLE IF NOT EXISTS public.sales (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS public.dampak_pangan (
+    id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    produk TEXT NOT NULL,
+    qty_kg NUMERIC NOT NULL DEFAULT 0,
+    nilai_rupiah BIGINT NOT NULL DEFAULT 0,
+    tipe TEXT NOT NULL CHECK (tipe IN ('TERSELAMATKAN', 'TIDAK_TERSELAMATKAN')),
+    aksi TEXT NOT NULL CHECK (aksi IN ('TERJUAL', 'DONASI', 'BUSUK')),
+    tanggal DATE NOT NULL DEFAULT CURRENT_DATE,
+    waktu TIMESTAMPTZ DEFAULT NOW(),
+    user_id TEXT DEFAULT 'admin',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS public.users (
     username TEXT PRIMARY KEY,
     nama TEXT NOT NULL,
@@ -5886,7 +5926,7 @@ CREATE TABLE IF NOT EXISTS public.users (
     shift TEXT DEFAULT '-',
     telepon TEXT DEFAULT '',
     email TEXT DEFAULT '',
-    password TEXT NOT NULL DEFAULT '123',
+    password_hash TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -5895,13 +5935,23 @@ ALTER TABLE public.batch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dampak_pangan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Anon CRUD Users" ON public.users;
+DROP POLICY IF EXISTS "Service Role Full Access Users" ON public.users;
+CREATE POLICY "Service Role Full Access Users" ON public.users FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
+
+DROP POLICY IF EXISTS "Anon CRUD Batch" ON public.batch;
 CREATE POLICY "Anon CRUD Batch" ON public.batch FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Anon CRUD Products" ON public.products;
 CREATE POLICY "Anon CRUD Products" ON public.products FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Anon CRUD Purchases" ON public.purchases;
 CREATE POLICY "Anon CRUD Purchases" ON public.purchases FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Anon CRUD Sales" ON public.sales;
 CREATE POLICY "Anon CRUD Sales" ON public.sales FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Anon CRUD Users" ON public.users FOR ALL USING (true) WITH CHECK (true);`;
+DROP POLICY IF EXISTS "Anon CRUD Dampak Pangan" ON public.dampak_pangan;
+CREATE POLICY "Anon CRUD Dampak Pangan" ON public.dampak_pangan FOR ALL USING (true) WITH CHECK (true);`;
 
 function muatPengaturanSupabase() {
   const akunAktif = (typeof daftarAkun !== "undefined" && typeof activeUserKey !== "undefined") ? daftarAkun[activeUserKey] : null;
@@ -6085,16 +6135,18 @@ async function kirimSemuaDataKeSupabase() {
       }
     }
 
-    // 5. Upload Pengguna
-    if (typeof daftarAkun === "object" && daftarAkun !== null) {
-      for (const [usr, uData] of Object.entries(daftarAkun)) {
-        await syncPenggunaKeSupabase(usr, uData);
-        jmlUser++;
+    // 5. Upload Dampak Pangan (Single Source of Truth Cloud)
+    let jmlDampak = 0;
+    if (typeof getDampakPanganList === "function") {
+      const dampakList = getDampakPanganList() || [];
+      for (const rec of dampakList) {
+        await syncDampakPanganKeSupabase(rec);
+        jmlDampak++;
       }
     }
 
-    catatLogAktivitas("Upload Massal Cloud", `Berhasil upload ${jmlBatch} batch, ${jmlProduk} produk, ${jmlBeli} PO, ${jmlJual} faktur, ${jmlUser} pengguna ke Supabase`, "Pengaturan");
-    alert(`🎉 Berhasil mengunggah semua data ke Supabase!\n\n• Batch Inventaris: ${jmlBatch} item\n• Master Produk: ${jmlProduk} produk\n• Riwayat Pembelian: ${jmlBeli} transaksi\n• Riwayat Penjualan: ${jmlJual} transaksi\n• Akun Pengguna: ${jmlUser} akun`);
+    catatLogAktivitas("Upload Massal Cloud", `Berhasil upload ${jmlBatch} batch, ${jmlProduk} produk, ${jmlBeli} PO, ${jmlJual} faktur, ${jmlDampak} dampak pangan ke Supabase`, "Pengaturan");
+    alert(`🎉 Berhasil mengunggah semua data ke Supabase!\n\n• Batch Inventaris: ${jmlBatch} item\n• Master Produk: ${jmlProduk} produk\n• Riwayat Pembelian: ${jmlBeli} transaksi\n• Riwayat Penjualan: ${jmlJual} transaksi\n• Dampak Pangan: ${jmlDampak} catatan`);
   } catch (err) {
     alert("Terjadi kendala saat upload data massal: " + err.message);
   }
@@ -6129,13 +6181,18 @@ async function tarikSemuaDataDariSupabase() {
       if (Array.isArray(cloudBatches) && cloudBatches.length > 0) {
         dataBatchDemo.length = 0;
         cloudBatches.forEach(cb => {
+          const velocity14 = typeof hitungPenjualan14HariProduk === "function"
+            ? hitungPenjualan14HariProduk(cb.produk)
+            : new Array(14).fill(0);
           dataBatchDemo.push({
             code: cb.batch_id,
             name: cb.produk,
             category: cb.kategori || "Makanan Fresh",
             stock: Number(cb.sisa_stok) || 0,
             expiry_date: cb.tanggal_kedaluwarsa,
-            penjualan_14_hari: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+            status: cb.status || (Number(cb.sisa_stok) <= 0 ? "TERJUAL" : "AKTIF"),
+            is_final: Boolean(cb.is_final || ["TERJUAL", "DONASI", "BUSUK"].includes(String(cb.status || "").toUpperCase())),
+            penjualan_14_hari: velocity14
           });
         });
         localStorage.setItem("freshlog_batches", JSON.stringify(dataBatchDemo));
@@ -6200,28 +6257,18 @@ async function tarikSemuaDataDariSupabase() {
       }
     }
 
-    // 5. Tarik Pengguna
-    const resUsers = await fetch(`${url}/rest/v1/users?select=*`, { headers });
-    let totalUsers = 0;
-    if (resUsers.ok) {
-      const cloudUsers = await resUsers.json();
-      if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
-        cloudUsers.forEach(cu => {
-          daftarAkun[cu.username] = {
-            password: cu.password || "123",
-            nama: cu.nama,
-            role: cu.role,
-            labelRole: cu.label_role || (cu.role === "admin" ? "Admin" : "Staf"),
-            shift: cu.shift || "-",
-            telepon: cu.telepon || "",
-            email: cu.email || "",
-            foto: ""
-          };
-        });
-        localStorage.setItem("freshlog_accounts", JSON.stringify(daftarAkun));
-        totalUsers = cloudUsers.length;
+    // 5. Tarik Dampak Pangan (Single Source of Truth Cloud)
+    let totalDampak = 0;
+    try {
+      const resDampak = await fetch(`${url}/rest/v1/dampak_pangan?select=*&order=waktu.desc`, { headers });
+      if (resDampak.ok) {
+        const cloudDampak = await resDampak.json();
+        if (Array.isArray(cloudDampak) && cloudDampak.length > 0) {
+          localStorage.setItem("freshlog_dampak_pangan", JSON.stringify(cloudDampak));
+          totalDampak = cloudDampak.length;
+        }
       }
-    }
+    } catch (eDampak) {}
 
     // Refresh semua tampilan tabel di frontend
     if (typeof loadInventarisDariServer === "function") loadInventarisDariServer();
@@ -6230,9 +6277,10 @@ async function tarikSemuaDataDariSupabase() {
     if (typeof renderRiwayatPenjualan === "function") renderRiwayatPenjualan();
     if (typeof renderTabelManajemenPengguna === "function") renderTabelManajemenPengguna();
     if (typeof renderPilihanProdukPenjualan === "function") renderPilihanProdukPenjualan();
+    if (typeof renderDashboardDampakRingkas === "function") renderDashboardDampakRingkas();
 
-    catatLogAktivitas("Unduh Massal Cloud", `Berhasil unduh ${totalBatch} batch, ${totalProd} produk, ${totalBeli} PO, ${totalJual} faktur, ${totalUsers} pengguna dari Supabase`, "Pengaturan");
-    alert(`📥 Berhasil menarik data dari Supabase!\n\n• Batch: ${totalBatch} item\n• Produk Master: ${totalProd} produk\n• Pembelian: ${totalBeli} transaksi\n• Penjualan: ${totalJual} transaksi\n• Pengguna: ${totalUsers} akun`);
+    catatLogAktivitas("Unduh Massal Cloud", `Berhasil unduh ${totalBatch} batch, ${totalProd} produk, ${totalBeli} PO, ${totalJual} faktur, ${totalDampak} dampak pangan dari Supabase`, "Pengaturan");
+    alert(`📥 Berhasil menarik data dari Supabase!\n\n• Batch: ${totalBatch} item\n• Produk Master: ${totalProd} produk\n• Pembelian: ${totalBeli} transaksi\n• Penjualan: ${totalJual} transaksi\n• Dampak Pangan: ${totalDampak} catatan`);
   } catch (err) {
     alert("Terjadi kendala saat menarik data dari Supabase: " + err.message);
   }
@@ -6754,9 +6802,12 @@ async function muatRekomendasiLLMGemini(forceRefresh = false) {
 
   // 1. Coba lewat endpoint backend FastAPI (/rekomendasi-ai)
   try {
+    const aiHeaders = typeof getAuthHeaders === "function"
+      ? getAuthHeaders({ "Content-Type": "application/json" })
+      : { "Content-Type": "application/json" };
     const res = await fetch(`${FRESHLOG_API_BASE}/rekomendasi-ai`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: aiHeaders,
       body: JSON.stringify({ batches: batchesPayload })
     });
     if (res.ok) {
@@ -7459,23 +7510,39 @@ async function eksekusiAksiBatchKonfirmasi() {
   if (typeof simpanDampakPanganRecord === "function") {
     simpanDampakPanganRecord(recordDampak);
   }
+  if (typeof syncBatchKeSupabase === "function") {
+    syncBatchKeSupabase(batchObj);
+  }
+  if (typeof syncDampakPanganKeSupabase === "function") {
+    syncDampakPanganKeSupabase(recordDampak);
+  }
 
-  // Sync ke backend FastAPI (idempotent)
+  // Sync ke backend FastAPI (idempotent + offline queue fallback)
+  const payloadAksiAkhir = {
+    batch_id: batchCode,
+    aksi: aksi,
+    produk: batchObj.name || produk,
+    qty_kg: qty,
+    nilai_rupiah: nilaiRupiah,
+    user_id: userAktifKey
+  };
   try {
-    await fetch(`${FRESHLOG_API_BASE}/dampak-pangan/catat-aksi-akhir`, {
+    const aksiHeaders = typeof getAuthHeaders === "function"
+      ? getAuthHeaders({ "Content-Type": "application/json" })
+      : { "Content-Type": "application/json" };
+    const resSync = await fetch(`${FRESHLOG_API_BASE}/dampak-pangan/catat-aksi-akhir`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        batch_id: batchCode,
-        aksi: aksi,
-        produk: batchObj.name || produk,
-        qty_kg: qty,
-        nilai_rupiah: nilaiRupiah,
-        user_id: userAktifKey
-      })
+      headers: aksiHeaders,
+      body: JSON.stringify(payloadAksiAkhir)
     });
+    if (!resSync.ok && resSync.status >= 500 && typeof enqueueOfflineTask === "function") {
+      enqueueOfflineTask("dampak_aksi_akhir", payloadAksiAkhir);
+    }
   } catch (errSync) {
-    console.warn("Sinkronisasi dampak pangan ke backend offline:", errSync);
+    console.warn("Sinkronisasi dampak pangan ke backend offline, masuk antrean offline:", errSync);
+    if (typeof enqueueOfflineTask === "function") {
+      enqueueOfflineTask("dampak_aksi_akhir", payloadAksiAkhir);
+    }
   }
 
   // Tutup modal
@@ -8122,7 +8189,11 @@ function simpanSemuaBatchEkstraksi() {
       category: kategori,
       stock: item.jumlah || 1,
       expiry_date: item.tanggal_kedaluwarsa || fallbackExp,
-      penjualan_14_hari: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+      status: "AKTIF",
+      is_final: false,
+      penjualan_14_hari: typeof hitungPenjualan14HariProduk === "function"
+        ? hitungPenjualan14HariProduk(item.produk)
+        : new Array(14).fill(0)
     };
     dataBatchDemo.push(batchBaru);
     if (typeof syncBatchKeSupabase === "function") syncBatchKeSupabase(batchBaru);
@@ -8281,9 +8352,18 @@ async function ekstrakFoto() {
 
   btn.innerHTML = `⏳ AI sedang membaca...`;
   btn.disabled = true;
-  hasilBox.innerHTML = `<p style='color:#0284c7'><em>🔍 AI sedang membaca dan mengekstrak data dari nota...</em></p>`;
+  hasilBox.innerHTML = `<p style='color:#0284c7'><em>🔍 Mengoptimalkan gambar & mengekstrak data dari nota dengan AI Vision...</em></p>`;
+
+  // Kompresi gambar di sisi browser sebelum upload agar cepat di jaringan UMKM
+  const originalSizeKb = Math.round(file.size / 1024);
+  const uploadFile = typeof kompresGambarNota === "function" ? await kompresGambarNota(file) : file;
+  const compressedSizeKb = Math.round(uploadFile.size / 1024);
+  const compressedInfo = compressedSizeKb < originalSizeKb
+    ? `Kompresi: ${originalSizeKb} KB → ${compressedSizeKb} KB`
+    : `${originalSizeKb} KB`;
 
   let items = null;
+  let ocrMeta = { mode: "gemini_vision_live", model_used: "Gemini Vision", warning: "", compressedInfo };
 
   // 1. Coba hubungi backend (baik lokal maupun cloud Railway)
   const daftarApiUrl = [
@@ -8295,13 +8375,15 @@ async function ekstrakFoto() {
   for (const endpoint of targetEndpoints) {
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const ocrHeaders = typeof getAuthHeaders === "function" ? getAuthHeaders() : {};
 
       const response = await fetch(endpoint, {
         method: "POST",
+        headers: ocrHeaders,
         body: formData,
         signal: controller.signal
       });
@@ -8309,6 +8391,12 @@ async function ekstrakFoto() {
 
       if (response.ok) {
         const resJson = await response.json();
+        ocrMeta = {
+          mode: resJson.mode || "gemini_vision_live",
+          model_used: resJson.model_used || "Gemini Vision",
+          warning: resJson.warning || "",
+          compressedInfo
+        };
         if (resJson.items && resJson.items.length > 0) {
           items = resJson.items;
           break;
@@ -8325,20 +8413,34 @@ async function ekstrakFoto() {
   // 2. Jika backend offline/error, gunakan Gemini secara langsung di browser atau Smart Fallback
   if (!items || items.length === 0) {
     try {
-      items = await ekstrakLangsungGemini(file);
+      items = await ekstrakLangsungGemini(uploadFile);
+      ocrMeta = {
+        mode: "fallback_vision",
+        model_used: "browser_fallback",
+        warning: "Backend sedang offline — menampilkan hasil ekstraksi cadangan. Periksa item sebelum menyimpan.",
+        compressedInfo
+      };
     } catch (errDirect) {
       items = buatEkstraksiCerdasFallback(file);
+      ocrMeta = {
+        mode: "fallback_vision",
+        model_used: "smart_fallback_template",
+        warning: "Koneksi AI Vision tidak tersedia — menampilkan contoh ekstraksi cadangan.",
+        compressedInfo
+      };
     }
   }
 
   // Simpan data hasil ekstraksi
   daftarItemEkstraksi = items;
+  const bannerModeHtml = typeof renderBannerModeOCR === "function" ? renderBannerModeOCR(ocrMeta) : "";
 
   // 3. Tampilkan hasil ekstraksi ke UI
   if (items.length === 1) {
     const item = items[0];
     hasilBox.innerHTML = `
       <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:8px; margin-top:8px;">
+        ${bannerModeHtml}
         <p style="color:#166534; font-weight:600; margin-bottom:6px;">✅ 1 Produk Terdeteksi dari Nota!</p>
         <p><strong>Produk:</strong> ${item.produk}</p>
         <p><strong>Jumlah:</strong> ${item.jumlah} Pcs</p>
@@ -8357,6 +8459,7 @@ async function ekstrakFoto() {
 
     hasilBox.innerHTML = `
       <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:8px; margin-top:8px;">
+        ${bannerModeHtml}
         <p style="color:#166534; font-weight:600; margin-bottom:8px;">✅ Berhasil Mengekstrak ${items.length} Produk dari Nota!</p>
         <div style="overflow-x:auto; margin-bottom:10px;">
           <table style="width:100%; border-collapse:collapse; background:#ffffff; border-radius:6px; overflow:hidden;">
@@ -8519,9 +8622,12 @@ async function simpanDanTesBot() {
   const pesan = `<b>⚠️ Peringatan Kedaluwarsa FreshLog</b>\nTerdapat ${merahCount} Batch Segera Kedaluwarsa (Merah, Skor 70-100) dan ${menipisCount} Produk Stok Menipis.`;
 
   try {
+    const botHeaders = typeof getAuthHeaders === "function"
+      ? getAuthHeaders({ "Content-Type": "application/json" })
+      : { "Content-Type": "application/json" };
     const response = await fetch(`${FRESHLOG_API_BASE}/kirim-notifikasi`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: botHeaders,
       body: JSON.stringify({ chat_id: chatId, pesan: pesan })
     });
 
@@ -8676,7 +8782,13 @@ function toggleLihatPassword() {
   if (p) {
     const isPass = p.type === "password";
     p.type = isPass ? "text" : "password";
-    if (btn) btn.innerText = isPass ? "🔒" : "👁️";
+    if (btn) {
+      btn.setAttribute("aria-pressed", isPass ? "true" : "false");
+      btn.setAttribute("aria-label", isPass ? "Sembunyikan kata sandi" : "Lihat kata sandi");
+      btn.innerHTML = isPass
+        ? '<svg class="modern-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+        : '<svg class="modern-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
   }
 }
 

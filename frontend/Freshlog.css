@@ -24,16 +24,17 @@
   --status-success-bg: #EBF8F1;
   --status-success-ink: #158050;
 
-  /* Tipografi & Hirarki Tinta (Ink Hierarchy) */
+  /* Tipografi & Hirarki Tinta (Ink Hierarchy — WCAG AA >= 4.5:1) */
   --ink-charcoal: #111814;        /* Bold headings, major numerals */
-  --ink-secondary: #525D56;       /* Subtext, secondary labels */
-  --ink-muted: #8A948E;           /* Muted text, split decimals */
+  --ink-secondary: #4A554E;       /* Subtext, secondary labels (>= 7.5:1) */
+  --ink-muted: #5F6B64;           /* Muted text, split decimals (>= 5.4:1 on white) */
   --ink-on-emerald: #FFFFFF;
+  --focus-ring: 0 0 0 3px rgba(19, 122, 75, 0.22);
 
   /* Aturan Warna Kedaluwarsa & Peringatan */
   --status-black: #111814;
-  --status-red: #DC2626;
-  --status-yellow: #D97706;
+  --status-red: #B91C1C;
+  --status-yellow: #B45309;
   --status-green: #158050;
 
   /* Tipografi */
@@ -68,6 +69,62 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  caret-color: var(--emerald-primary);
+  overflow-x: clip;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Browser Surface Theming (Impeccable Craft Floor) */
+::selection {
+  background-color: rgba(19, 122, 75, 0.18);
+  color: var(--ink-charcoal);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5CF transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #CBD5CF;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #9CAFA4;
+}
+
+/* Visible Keyboard Focus Ring (WCAG 2.2 AA/AAA) */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--emerald-primary);
+  outline-offset: 2px;
 }
 
 /* ========================================== */
@@ -75,10 +132,9 @@ body {
 /* ========================================== */
 .login-wrapper {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  min-height: 100dvh;
   background-color: var(--bg-app-canvas);
   background-image: 
     radial-gradient(circle at 18% 22%, rgba(23, 138, 86, 0.10) 0%, transparent 45%),
@@ -86,19 +142,108 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  overflow-y: auto;
   z-index: 9999;
-  padding: 24px;
+  padding: 24px 16px;
 }
 
 .login-card-bento {
   width: 100%;
   max-width: 440px;
+  margin: auto;
   background-color: var(--bg-card-white);
   border: 1px solid var(--border-hairline);
   border-radius: 30px;
-  padding: 42px 36px;
+  padding: 36px 34px;
   box-shadow: var(--shadow-float);
   text-align: center;
+}
+
+.login-eye-btn {
+  position: absolute;
+  right: 6px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.login-eye-btn:hover {
+  background-color: var(--bg-nested-subtle);
+  color: var(--ink-charcoal);
+}
+
+.login-demo-box {
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--bg-nested-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.login-demo-header {
+  font-weight: 700;
+  color: var(--ink-charcoal);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.login-demo-hint {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.login-demo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-demo-btn {
+  background: var(--bg-card-white);
+  border: 1px solid var(--border-hairline);
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-family: var(--font-sans);
+  color: var(--ink-charcoal);
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+}
+
+.login-demo-btn:hover {
+  border-color: var(--emerald-primary);
+  background-color: var(--status-success-bg);
+}
+
+.login-demo-btn:active {
+  transform: scale(0.99);
+}
+
+.login-demo-cta {
+  font-size: 0.76rem;
+  color: var(--emerald-primary);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .login-brand-emblem {
@@ -478,10 +623,27 @@ body {
 /* 4. KONTEN UTAMA & TOP GREETING BAR         */
 /* ========================================== */
 .main-content {
-  margin-left: 300px;
+  margin-left: 306px;
   padding: 24px 32px 50px;
-  flex-grow: 1;
-  max-width: calc(100vw - 320px);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 20, 0.42);
+  backdrop-filter: blur(3px);
+  z-index: 95;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.sidebar-backdrop.active {
+  display: block;
+  opacity: 1;
 }
 
 /* Top Floating Bar */
@@ -568,11 +730,22 @@ body {
 }
 
 .btn-close-alert {
-  background: none;
+  background: transparent;
   border: none;
-  font-size: 1.1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   cursor: pointer;
-  color: #B45309;
+  color: #92400E;
+  transition: background-color 0.15s ease;
+}
+
+.btn-close-alert:hover {
+  background-color: rgba(180, 83, 9, 0.12);
 }
 
 /* Section Header */
@@ -660,16 +833,34 @@ body {
 }
 
 .bento-icon-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   background: var(--bg-nested-subtle);
   border: 1px solid var(--border-hairline);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  flex-shrink: 0;
   color: var(--ink-secondary);
+}
+
+.bento-icon-badge.is-emerald {
+  background: var(--status-success-bg);
+  border-color: rgba(21, 128, 80, 0.18);
+  color: var(--emerald-primary);
+}
+
+.bento-icon-badge.is-amber {
+  background: #FEF3C7;
+  border-color: #FDE68A;
+  color: #B45309;
+}
+
+.bento-icon-badge.is-rose {
+  background: #FEE2E2;
+  border-color: #FECACA;
+  color: #B91C1C;
 }
 
 .metric-number {
@@ -800,8 +991,8 @@ body {
 .emerald-main-brand {
   font-size: 1.4rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  font-style: italic;
+  letter-spacing: -0.025em;
+  font-style: normal;
   color: #FFFFFF !important;
   margin: 0;
 }
@@ -838,10 +1029,12 @@ body {
 .emerald-metric-label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.88);
   margin-bottom: 6px;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .emerald-big-number {
@@ -1024,6 +1217,7 @@ td {
   font-size: 0.88rem;
   color: var(--ink-charcoal);
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 tr:last-child td {
@@ -1062,14 +1256,14 @@ tbody tr:hover {
 
 .status-badge.kuning, .status-badge.oranye, .status-yellow {
   background-color: #FFF7ED;
-  color: #EA580C;
-  border: 1px solid rgba(234, 88, 12, 0.28);
+  color: #C2410C;
+  border: 1px solid rgba(194, 65, 12, 0.28);
 }
 
 .status-badge.merah, .status-red {
   background-color: #FEF2F2;
-  color: #DC2626;
-  border: 1px solid rgba(220, 38, 38, 0.24);
+  color: #B91C1C;
+  border: 1px solid rgba(185, 28, 28, 0.24);
 }
 
 /* Styling Khusus Tabel Threshold Produk (Merapikan Jarak Kolom & Input) */
@@ -1135,18 +1329,32 @@ tbody tr:hover {
 /* ========================================== */
 .btn {
   padding: 11px 22px;
+  min-height: 40px;
   border-radius: var(--radius-pill);
   font-weight: 700;
   font-size: 0.88rem;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   font-family: var(--font-sans);
   text-decoration: none;
+}
+
+.btn:active:not(:disabled),
+.btn-login:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn:disabled,
+.btn-login:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-primary {
@@ -1189,7 +1397,8 @@ tbody tr:hover {
 }
 
 .btn-sm {
-  padding: 6px 14px;
+  padding: 7px 14px;
+  min-height: 36px;
   font-size: 0.8rem;
 }
 
@@ -1380,6 +1589,18 @@ form label {
   max-height: 90vh;
   overflow-y: auto;
   z-index: 1101;
+  animation: modalEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .modal-header {
@@ -1397,22 +1618,25 @@ form label {
   letter-spacing: -0.02em;
 }
 
-.close-modal {
+.close-modal,
+.close {
   background: var(--bg-nested-subtle);
-  border: none;
-  width: 34px;
-  height: 34px;
+  border: 1px solid var(--border-hairline);
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--ink-secondary);
-  transition: all 0.2s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.close-modal:hover {
+.close-modal:hover,
+.close:hover {
   background-color: #E8ECEA;
   color: var(--ink-charcoal);
 }
@@ -1710,4 +1934,147 @@ form label {
   border-radius: var(--radius-pill);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+/* ========================================== */
+/* 14. OPTIMASI MOBILE (<= 600px) & PWA PRINT */
+/* ========================================== */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pwa-install-pill:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.network-pill {
+  transition: all 0.2s ease;
+}
+
+.network-pill:hover {
+  filter: brightness(0.97);
+}
+
+@media (max-width: 600px) {
+  .main-content {
+    padding: 66px 12px 32px;
+  }
+
+  .top-floating-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .top-bar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .top-pill-item {
+    font-size: 0.76rem !important;
+    padding: 5px 10px !important;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .section-header h1 {
+    font-size: 1.35rem;
+  }
+
+  .card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .bento-stats-grid,
+  .card-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+
+  .modal-content {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 18px 16px !important;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch !important;
+  }
+
+  .modal-footer .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  table {
+    min-width: 540px;
+    font-size: 0.84rem;
+  }
+
+  .settings-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .settings-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-card-bento {
+    padding: 22px 16px;
+    margin: 12px;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+}
+
+@media print {
+  .sidebar,
+  .menu-toggle,
+  .top-floating-bar,
+  .top-alert-bar,
+  .btn,
+  .modal-header .close,
+  .modal-footer {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ========================================== */
+/* 15. PREFERS REDUCED MOTION (A11Y)          */
+/* ========================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

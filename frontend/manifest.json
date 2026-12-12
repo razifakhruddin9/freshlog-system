@@ -1,0 +1,41 @@
+{
+  "name": "FreshLog — Sistem Inventori FEFO & AI UMKM",
+  "short_name": "FreshLog",
+  "description": "Manajemen inventori FEFO, analitik risiko kedaluwarsa, kasir POS, OCR nota AI Gemini, dan laporan dampak penyelamatan pangan untuk UMKM.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F6F5",
+  "theme_color": "#137A4B",
+  "lang": "id",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    {
+      "src": "logo-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kasir POS (FEFO)",
+      "short_name": "Kasir",
+      "url": "/#kasir",
+      "icons": [{ "src": "logo-icon.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Stok & Batch",
+      "short_name": "Stok",
+      "url": "/#produk",
+      "icons": [{ "src": "logo-icon.png", "sizes": "192x192" }]
+    }
+  ]
+}

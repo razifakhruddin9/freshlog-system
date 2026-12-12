@@ -126,52 +126,63 @@ Keluarkan output HANYA berupa JSON murni (tanpa markdown ```json, tanpa komentar
         logger.warning("GEMINI_API_KEY tidak tersedia, menggunakan fallback cerdas 3 kategori...")
         return _fallback_rekomendasi(data_ringkasan)
 
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        payload = {
-            "contents": [{
-                "parts": [{"text": prompt_instruksi}]
-            }],
-            "generationConfig": {
-                "temperature": 0.2,
-                "topP": 0.95,
-                "maxOutputTokens": 4096
-            }
+    fallback_models_raw = os.getenv(
+        "GEMINI_FALLBACK_MODELS",
+        f"{model},gemini-flash-latest,gemini-2.5-flash",
+    )
+    models_to_try = []
+    for m in [model] + [x.strip() for x in fallback_models_raw.split(",") if x.strip()]:
+        if m and m not in models_to_try:
+            models_to_try.append(m)
+
+    payload = {
+        "contents": [{
+            "parts": [{"text": prompt_instruksi}]
+        }],
+        "generationConfig": {
+            "temperature": 0.2,
+            "topP": 0.95,
+            "maxOutputTokens": 4096,
+            "responseMimeType": "application/json"
         }
-        res = requests.post(url, json=payload, timeout=25)
-        if res.status_code == 200:
-            res_json = res.json()
-            raw_text = res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if raw_text.startswith("```"):
-                lines = raw_text.splitlines()
-                if lines[0].startswith("```"):
-                    lines = lines[1:]
-                if lines and lines[-1].startswith("```"):
-                    lines = lines[:-1]
-                raw_text = "\n".join(lines).strip()
-            
-            parsed = json.loads(raw_text)
-            parsed["source"] = "google_gemini_llm"
-            parsed["model"] = model
+    }
 
-            # Sanitasi teks dari emoji agar sesuai sistem ikonik SVG FreshLog
-            if isinstance(parsed.get("rekomendasi_tindakan"), list):
-                for item in parsed["rekomendasi_tindakan"]:
-                    for k in ["namaTindakan", "alasan", "estimasi", "tombolTeks", "prioritas"]:
-                        if isinstance(item.get(k), str):
-                            item[k] = re.sub(r'[\U00010000-\U0010ffff]', '', item[k]).strip()
-            if isinstance(parsed.get("saran_per_batch"), dict):
-                for b_code, b_saran in parsed["saran_per_batch"].items():
-                    if isinstance(b_saran, str):
-                        parsed["saran_per_batch"][b_code] = re.sub(r'[\U00010000-\U0010ffff]', '', b_saran).strip()
+    for candidate_model in models_to_try:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent?key={api_key}"
+            res = requests.post(url, json=payload, timeout=20)
+            if res.status_code == 200:
+                res_json = res.json()
+                raw_text = res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if raw_text.startswith("```"):
+                    lines = raw_text.splitlines()
+                    if lines[0].startswith("```"):
+                        lines = lines[1:]
+                    if lines and lines[-1].startswith("```"):
+                        lines = lines[:-1]
+                    raw_text = "\n".join(lines).strip()
 
-            return parsed
-        else:
-            logger.error(f"Gemini API returned status {res.status_code}: {res.text}")
-            return _fallback_rekomendasi(data_ringkasan)
-    except Exception as e:
-        logger.error(f"Error memanggil Gemini LLM API: {e}")
-        return _fallback_rekomendasi(data_ringkasan)
+                parsed = json.loads(raw_text)
+                parsed["source"] = "google_gemini_llm"
+                parsed["model"] = candidate_model
+
+                # Sanitasi teks dari emoji agar sesuai sistem ikonik SVG FreshLog
+                if isinstance(parsed.get("rekomendasi_tindakan"), list):
+                    for item in parsed["rekomendasi_tindakan"]:
+                        for k in ["namaTindakan", "alasan", "estimasi", "tombolTeks", "prioritas"]:
+                            if isinstance(item.get(k), str):
+                                item[k] = re.sub(r'[\U00010000-\U0010ffff]', '', item[k]).strip()
+                if isinstance(parsed.get("saran_per_batch"), dict):
+                    for b_code, b_saran in parsed["saran_per_batch"].items():
+                        if isinstance(b_saran, str):
+                            parsed["saran_per_batch"][b_code] = re.sub(r'[\U00010000-\U0010ffff]', '', b_saran).strip()
+
+                return parsed
+            logger.warning("Gemini API (%s) returned status %s", candidate_model, res.status_code)
+        except Exception as e:
+            logger.warning("Error memanggil Gemini LLM API (%s): %s", candidate_model, e)
+
+    return _fallback_rekomendasi(data_ringkasan)
 
 
 def _fallback_rekomendasi(data_ringkasan: list) -> dict:
